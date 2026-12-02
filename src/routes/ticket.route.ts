@@ -2,6 +2,7 @@ import { Router } from 'express'
 import type { RequestHandler } from 'express'
 import { validateRequest } from '@ticketing-server/common'
 import type { TicketController } from '../controllers/ticket.controller.js'
+import { TICKET_ROUTES_PATH } from '../constants/ticket-routes-path.const.js'
 import { requireAuth } from '../middlewares/require-auth.middleware.js'
 import { createTicketSchema, updateTicketSchema } from '../schemas/ticket.schema.js'
 
@@ -20,11 +21,11 @@ export const createTicketRouter = (
 ): Router => {
   const router = Router()
 
-  router.get('/', controller.getTickets)
-  router.get('/:id', controller.getTicket)
+  router.get(TICKET_ROUTES_PATH.ROOT, controller.getTickets)
+  router.get(TICKET_ROUTES_PATH.BY_ID, controller.getTicket)
 
   router.post(
-    '/',
+    TICKET_ROUTES_PATH.ROOT,
     validateOrigin,
     currentUser,
     requireAuth,
@@ -33,7 +34,7 @@ export const createTicketRouter = (
   )
 
   router.put(
-    '/:id',
+    TICKET_ROUTES_PATH.BY_ID,
     validateOrigin,
     currentUser,
     requireAuth,

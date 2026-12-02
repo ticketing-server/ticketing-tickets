@@ -12,5 +12,5 @@ export const registry = new OpenAPIRegistry()
 registry.registerComponent('securitySchemes', 'cookieAuth', {
   type: 'apiKey',
   in: 'cookie',
-  name: process.env.SESSION_NAME ?? 'session',
+  name: 'session',
 })

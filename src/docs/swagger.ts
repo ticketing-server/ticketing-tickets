@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs'
 import type { Express } from 'express'
 import swaggerUi from 'swagger-ui-express'
+import { DOCS_ROUTES_PATH } from '../constants/docs-routes-path.const.js'
+import { generateOpenApiDocument } from './openapi.config.js'
 
 /**
  * Configura la documentación interactiva Swagger UI.
@@ -8,16 +9,14 @@ import swaggerUi from 'swagger-ui-express'
  * @param app Instancia de la aplicación Express.
  */
 export const configureSwagger = (app: Express): void => {
-  const documentPath = new URL('../../docs/openapi.json', import.meta.url)
+  const document = generateOpenApiDocument()
 
-  const document: unknown = JSON.parse(readFileSync(documentPath, 'utf8'))
-
-  app.get('/api/tickets/openapi.json', (_req, res) => {
+  app.get(DOCS_ROUTES_PATH.OPENAPI, (_req, res) => {
     res.json(document)
   })
 
   app.use(
-    '/api/tickets/docs',
+    DOCS_ROUTES_PATH.UI,
     swaggerUi.serve,
     swaggerUi.setup(undefined, {
       explorer: false,
@@ -25,7 +24,7 @@ export const configureSwagger = (app: Express): void => {
       customSiteTitle: 'Ticketing Tickets API',
 
       swaggerOptions: {
-        url: '/api/tickets/openapi.json',
+        url: DOCS_ROUTES_PATH.OPENAPI,
         persistAuthorization: false,
       },
     }),

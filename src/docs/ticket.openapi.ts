@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi'
+import { GENERAL_ROUTES_PATH } from '../constants/general-routes-path.const.js'
+import { TICKET_ID_PARAM, TICKET_ROUTES_PATH } from '../constants/ticket-routes-path.const.js'
 
 import {
   createTicketSchema,
@@ -25,13 +27,18 @@ export function registerTicketDocumentation(registry: OpenAPIRegistry): void {
     content: jsonContent(schema),
   })
 
-  const params = z.object({
-    id: ticketIdSchema,
-  })
+  const params = z.object({ [TICKET_ID_PARAM]: ticketIdSchema })
+  const collectionPath = `${GENERAL_ROUTES_PATH.TICKETS}${
+    TICKET_ROUTES_PATH.ROOT === '/' ? '' : TICKET_ROUTES_PATH.ROOT
+  }`
+  const ticketPath = `${GENERAL_ROUTES_PATH.TICKETS}${TICKET_ROUTES_PATH.BY_ID.replace(
+    /:([a-zA-Z0-9_]+)/g,
+    '{$1}',
+  )}`
 
   registry.registerPath({
     method: 'post',
-    path: '/api/tickets',
+    path: collectionPath,
     operationId: 'createTicket',
     tags: ['Tickets'],
     summary: 'Crear un ticket',
@@ -55,7 +62,7 @@ export function registerTicketDocumentation(registry: OpenAPIRegistry): void {
 
   registry.registerPath({
     method: 'get',
-    path: '/api/tickets',
+    path: collectionPath,
     operationId: 'getTickets',
     tags: ['Tickets'],
     summary: 'Consultar todos los tickets',
@@ -73,7 +80,7 @@ export function registerTicketDocumentation(registry: OpenAPIRegistry): void {
 
   registry.registerPath({
     method: 'get',
-    path: '/api/tickets/{id}',
+    path: ticketPath,
     operationId: 'getTicket',
     tags: ['Tickets'],
     summary: 'Consultar un ticket por ID',
@@ -94,7 +101,7 @@ export function registerTicketDocumentation(registry: OpenAPIRegistry): void {
 
   registry.registerPath({
     method: 'put',
-    path: '/api/tickets/{id}',
+    path: ticketPath,
     operationId: 'updateTicket',
     tags: ['Tickets'],
     summary: 'Actualizar un ticket',
