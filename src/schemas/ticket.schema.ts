@@ -3,7 +3,13 @@ import { z } from 'zod'
 /**
  * Esquema para validar identificadores de tickets con formato hexadecimal de 24 caracteres.
  */
-export const ticketIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'El ID del ticket es inválido')
+export const ticketIdSchema = z
+  .string()
+  .regex(/^[a-fA-F0-9]{24}$/, 'El ID del ticket es inválido')
+  .meta({
+    description: 'Identificador único del ticket con formato hexadecimal.',
+    example: '507f1f77bcf86cd799439011',
+  })
 
 /**
  * Esquema para validar títulos de tickets.
@@ -14,6 +20,10 @@ export const ticketTitleSchema = z
   .trim()
   .min(1, 'El título es obligatorio')
   .max(150, 'El título es demasiado largo')
+  .meta({
+    description: 'Título del ticket; entre 1 y 150 caracteres.',
+    example: 'Concierto de rock',
+  })
 
 /**
  * Esquema para validar precios positivos de hasta 100 000,
@@ -24,6 +34,11 @@ export const ticketPriceSchema = z
   .positive('El precio debe ser mayor que cero')
   .max(100_000, 'El precio no puede superar 100 000')
   .multipleOf(0.01, 'Máximo dos decimales')
+  .meta({
+    description: 'Precio positivo del ticket, hasta 100 000 y dos decimales.',
+    example: 49.99,
+    multipleOf: 0.01,
+  })
 
 /**
  * Esquema para validar los datos requeridos al crear un ticket.
@@ -48,10 +63,22 @@ export const ticketResponseSchema = z.object({
   id: ticketIdSchema,
   title: ticketTitleSchema,
   price: ticketPriceSchema,
-  userId: z.string(),
-  version: z.number().int().nonnegative(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  userId: z.string().meta({
+    description: 'Identificador del usuario propietario del ticket.',
+    example: 'user_123',
+  }),
+  version: z.number().int().nonnegative().meta({
+    description: 'Versión del ticket utilizada para controlar actualizaciones concurrentes.',
+    example: 0,
+  }),
+  createdAt: z.iso.datetime().meta({
+    description: 'Fecha de creación en formato ISO 8601.',
+    example: '2026-01-15T10:30:00.000Z',
+  }),
+  updatedAt: z.iso.datetime().meta({
+    description: 'Fecha de última actualización en formato ISO 8601.',
+    example: '2026-01-15T10:30:00.000Z',
+  }),
 })
 
 /**
@@ -59,12 +86,22 @@ export const ticketResponseSchema = z.object({
  * Cada error incluye un mensaje y, opcionalmente, el campo relacionado.
  */
 export const errorResponseSchema = z.object({
-  errors: z.array(
-    z.object({
-      message: z.string(),
-      field: z.string().optional(),
+  errors: z
+    .array(
+      z.object({
+        message: z.string().meta({
+          description: 'Mensaje descriptivo del error.',
+          example: 'El título es obligatorio',
+        }),
+        field: z.string().optional().meta({
+          description: 'Campo relacionado con el error, si corresponde.',
+          example: 'title',
+        }),
+      }),
+    )
+    .meta({
+      description: 'Errores devueltos por la solicitud.',
     }),
-  ),
 })
 
 /**
