@@ -4,7 +4,24 @@
   "description": "",
   "main": "dist/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\"",
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "docs:generate": "tsx scripts/generate-openapi.ts",
+    "docs:lint": "redocly lint docs/openapi.json",
+    "docs:postman": "openapi2postmanv2 -s docs/openapi.json -o docs/postman/ticketing-tickets.postman_collection.json -p",
+    "docs:build": "npm run docs:generate && npm run docs:lint && npm run docs:postman",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "validate": "npm run check && npm run docs:build && npm run build"
   },
   "repository": {
     "type": "git",
