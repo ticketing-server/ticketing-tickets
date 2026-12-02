@@ -1,17 +1,15 @@
-import mongoose from 'mongoose'
 import {
   BadRequestError,
   ConflictError,
   ForbiddenError,
   NotFoundError,
 } from '@ticketing-server/common'
-import { Ticket } from '../models/ticket.model.js'
-import { toTicketResponse } from '../mappers/ticket.mapper.js'
+import type { TicketDto } from '../dto/ticket.dto.js'
+import type { TicketRepository } from '../interfaces/ticket-repository.interface.js'
 import {
   ticketIdSchema,
   type CreateTicketInput,
   type UpdateTicketInput,
-  type TicketResponse,
 } from '../schemas/ticket.schema.js'
 
 /**
@@ -19,29 +17,31 @@ import {
  */
 export class TicketService {
   /**
+   * Crea el servicio con su dependencia de persistencia.
+   * @param ticketRepository Repositorio para consultar y guardar tickets.
+   */
+  constructor(private readonly ticketRepository: TicketRepository) {}
+
+  /**
    * Crea un ticket asociado al usuario indicado.
    * @param input Datos validados para crear el ticket.
    * @param userId Identificador del usuario propietario del ticket.
    * @returns Los datos públicos del ticket creado.
    */
-  async create(input: CreateTicketInput, userId: string): Promise<TicketResponse> {
-    const ticket = await Ticket.create({
+  async create(input: CreateTicketInput, userId: string): Promise<TicketDto> {
+    return this.ticketRepository.create({
       title: input.title,
-      priceInCents: Math.round(input.price * 100),
+      price: input.price,
       userId,
     })
-
-    return toTicketResponse(ticket)
   }
 
   /**
    * Obtiene todos los tickets, ordenados desde el más reciente.
    * @returns Los datos públicos de los tickets encontrados.
    */
-  async findAll(): Promise<TicketResponse[]> {
-    const tickets = await Ticket.find({}).sort({ createdAt: -1 }).exec()
-
-    return tickets.map(toTicketResponse)
+  async findAll(): Promise<TicketDto[]> {
+    return this.ticketRepository.findAll()
   }
 
   /**
@@ -51,16 +51,16 @@ export class TicketService {
    * @throws BadRequestError Si el identificador no tiene un formato válido.
    * @throws NotFoundError Si no existe un ticket con ese identificador.
    */
-  async findById(id: string): Promise<TicketResponse> {
+  async findById(id: string): Promise<TicketDto> {
     this.validateId(id)
 
-    const ticket = await Ticket.findById(id).exec()
+    const ticket = await this.ticketRepository.findById(id)
 
     if (!ticket) {
       throw new NotFoundError('Ticket no encontrado')
     }
 
-    return toTicketResponse(ticket)
+    return ticket
   }
 
   /**
@@ -74,10 +74,10 @@ export class TicketService {
    * @throws ForbiddenError Si el ticket pertenece a otro usuario.
    * @throws ConflictError Si el ticket fue modificado por otra solicitud.
    */
-  async update(id: string, input: UpdateTicketInput, userId: string): Promise<TicketResponse> {
+  async update(id: string, input: UpdateTicketInput, userId: string): Promise<TicketDto> {
     this.validateId(id)
 
-    const ticket = await Ticket.findById(id).exec()
+    const ticket = await this.ticketRepository.findById(id)
 
     if (!ticket) {
       throw new NotFoundError('Ticket no encontrado')
@@ -87,22 +87,13 @@ export class TicketService {
       throw new ForbiddenError('No eres el propietario de este ticket')
     }
 
-    ticket.set({
-      title: input.title,
-      priceInCents: Math.round(input.price * 100),
-    })
+    const updatedTicket = await this.ticketRepository.update(id, input, ticket.version)
 
-    try {
-      await ticket.save()
-    } catch (error) {
-      if (error instanceof mongoose.Error.VersionError) {
-        throw new ConflictError('El ticket fue modificado por otra solicitud')
-      }
-
-      throw error
+    if (!updatedTicket) {
+      throw new ConflictError('El ticket fue modificado por otra solicitud')
     }
 
-    return toTicketResponse(ticket)
+    return updatedTicket
   }
 
   /**

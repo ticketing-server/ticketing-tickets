@@ -1,5 +1,5 @@
 import type { TicketDocument } from '../models/ticket.model.js'
-import type { TicketResponse } from '../schemas/ticket.schema.js'
+import type { TicketDto } from '../dto/ticket.dto.js'
 
 /**
  * Convierte un documento de ticket en la respuesta pública de la API.
@@ -8,7 +8,7 @@ import type { TicketResponse } from '../schemas/ticket.schema.js'
  * @param ticket Documento de ticket que se va a convertir.
  * @returns La representación del ticket para la respuesta de la API.
  */
-export const toTicketResponse = (ticket: TicketDocument): TicketResponse => {
+export const toTicketResponse = (ticket: TicketDocument): TicketDto => {
   return {
     id: ticket._id.toString(),
     title: ticket.title,
